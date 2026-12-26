@@ -1,34 +1,31 @@
-# AirGap — Offline ESP32 Local Messaging Platform
+# AirGap
 
-## 1. Problem Statement
-In environments without internet access or cellular coverage—such as underground labs, remote field sites, crowded campus events, or network outages—standard cloud messaging apps fail. Setting up a dedicated local server, router, or ad-hoc network is too slow for quick two-user communication.
+Offline, plug-and-play local messaging platform built on an **ESP32** with dynamic room capacity (2–8 users). No internet, cellular data, router, or mobile app required.
 
-**AirGap** turns a single ESP32 into a self-contained, plug-and-play Wi-Fi Access Point and WebSocket server. Two users connect with any phone or laptop browser, unlock a private room using a shared **Chat ID + PIN**, and exchange real-time text messages completely offline.
+## Problem Statement
+In localized environments without reliable internet or cellular coverage—such as underground labs, remote field sites, crowded campus events, or network outages—cloud messaging apps fail. **AirGap** turns a single ESP32 into a self-contained Wi-Fi Access Point (`AirGap-AP`) and WebSocket server so users can connect via any browser, unlock a private room with a shared **Chat ID + PIN**, and exchange real-time text messages completely offline.
 
-## 2. Core Features (v1 — Single-Day Delivery)
-* **Zero Internet Dependency:** Standalone ESP32 SoftAP (`AirGap-AP`) with static IP `192.168.4.1` and captive portal DNS redirect.
-* **Clientless Dark UI:** Pitch-black/obsidian minimalist interface served directly from flash (`PROGMEM`)—no SPIFFS/LittleFS setup or app installation required.
-* **Two-Layer Security:**
-  * *Wi-Fi Layer:* WPA2-PSK password on the `AirGap-AP` network.
-  * *App Layer:* First user sets a `chatId` + `pin` to lock the session; second user must match both to authenticate and join.
-* **Strict 2-User Real-Time Chat:** Asynchronous WebSockets (`ESPAsyncWebServer` + `AsyncTCP`) with `JOIN`/`LEAVE` status indicators and a 3rd-user lockout message.
-* **Ephemeral RAM Buffer:** Circular buffer storing the last 10 messages in RAM for quick reconnects; automatically wiped when both users disconnect or the board resets.
-* **Hardware Status LED:** Onboard LED blinks slowly when waiting for users and stays solid when both slots (2/2) are connected.
+## Features (v1)
+* **Zero Internet Dependency:** Standalone ESP32 SoftAP (`192.168.4.1`) with wildcard captive DNS redirect.
+* **Single-Binary Dark UI:** Pitch-black minimalist interface stored in flash (`PROGMEM`) inside `web_ui.h`—no SPIFFS/LittleFS upload or external CDNs required.
+* **Two-Layer Access Control:**
+  * *Wi-Fi Layer:* WPA2-PSK password on `AirGap-AP`.
+  * *App Layer:* First user locks the session with a **Chat ID + 4–6 digit PIN**; subsequent users must match both to join.
+* **Dynamic Room Capacity (2–8 Users):** First user sets the room's member limit alongside the credentials; extra devices are blocked once the room is full, and the hardware SoftAP supports up to 8 concurrent stations.
+* **Ephemeral RAM Buffer:** Keeps the last 10 messages in volatile RAM for quick reconnects and automatically wipes credentials, capacity, and history when the room empties or the board resets.
+* **Hardware Status LED:** Onboard LED (GPIO 2) blinks slowly while waiting for users and stays solid when the room reaches full capacity.
 
-## 3. Tech Stack & Libraries
+## Tech Stack
 * **Hardware:** ESP32 Dev Module
 * **Framework:** Arduino Core for ESP32 (`WiFi.h`, `DNSServer.h`)
-* **External Libraries:**
-  * `ESPAsyncWebServer`
-  * `AsyncTCP`
-  * `ArduinoJson` (v6 or v7)
-* **Frontend:** Single-file HTML5 / CSS3 / Vanilla JS (`PROGMEM`) using native browser `WebSocket` API (no external CDNs).
+* **Libraries:** `ESPAsyncWebServer` (ESP32Async fork), `AsyncTCP` (ESP32Async fork), `ArduinoJson`
+* **Frontend:** Embedded HTML5 / CSS3 / Vanilla JS using the native browser `WebSocket` API
 
-## 4. Repository Structure
+## Repository Structure
 ```text
 AirGap/
-├── README.md          # Setup instructions, architecture overview, v1 trade-offs
-├── BLUEPRINT.md       # This file
+├── README.md
+├── BLUEPRINT.md
 └── src/
-    ├── main.ino       # SoftAP, DNSServer, AsyncWebServer, Auth & 2-user WebSocket logic
-    └── web_ui.h       # Embedded PROGMEM dark-mode HTML/CSS/JS client
+    ├── main.ino
+    └── web_ui.h
